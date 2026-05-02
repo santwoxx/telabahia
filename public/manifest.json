@@ -1,0 +1,21 @@
+{
+  "name": "TelaBahia | Futebol e Filmes",
+  "short_name": "TelaBahia",
+  "description": "Streaming de futebol ao vivo, filmes e séries para Itabuna e região.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "icons": [
+    {
+      "src": "https://i.ibb.co/tpk3GHjF/telabahia-1.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://i.ibb.co/tpk3GHjF/telabahia-1.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

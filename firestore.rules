@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================
+    // 🔐 DEFAULT DENY
+    // ========================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ========================
+    // 🧠 HELPERS
+    // ========================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isBanned() {
+      return isSignedIn() &&
+        userDocExists() &&
+        userData().banned == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "maquinadefazerdinheiroofc@gmail.com" ||
+        request.auth.token.email == "natanmarinhocontanegociosofc@gmail.com" ||
+        (userDocExists() && (userData().role == "admin" || userData().isAdmin == true))
+      );
+    }
+
+    function canStream() {
+      return isSignedIn() &&
+        (
+          request.auth.token.email == "natanmarinhocontanegociosofc@gmail.com" ||
+          request.auth.token.email == "maquinadefazerdinheiroofc@gmail.com" ||
+          (userDocExists() && (userData().role == "admin" || userData().canStream == true))
+        );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ========================
+    // 👤 USERS
+    // ========================
+
+    match /users/{userId} {
+
+      allow read: if isSignedIn();
+
+      allow create: if isOwner(userId) &&
+        incoming().keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'createdAt',
+          'role',
+          'banned',
+          'canStream',
+          'isAdmin',
+          'isPro'
+        ]) &&
+        incoming().role == 'user' &&
+        incoming().banned == false &&
+        incoming().isAdmin == false &&
+        incoming().canStream == false &&
+        incoming().isPro == false;
+
+      allow update: if (isAdmin() && !isBanned()) || (
+        isOwner(userId) &&
+        !isBanned() &&
+
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL'
+        ]) &&
+
+        incoming().role == existing().role &&
+        incoming().canStream == existing().canStream &&
+        incoming().banned == existing().banned &&
+        incoming().isAdmin == existing().isAdmin
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ========================
+    // 🎥 ROOMS
+    // ========================
+
+    match /rooms/{roomId} {
+
+      // leitura corrigida (antes estava aberta demais)
+      allow read: if isSignedIn() && !isBanned();
+
+      // criação (ESSENCIAL)
+      allow create: if isSignedIn() &&
+        !isBanned() &&
+        canStream() &&
+
+        (
+          incoming().hostId == request.auth.uid ||
+          incoming().streamerId == request.auth.uid
+        ) &&
+
+        (
+          !incoming().keys().hasAny(['parentRoom']) ||
+          isValidId(incoming().parentRoom)
+        );
+
+      // update
+      allow update: if isSignedIn() &&
+        !isBanned() &&
+        (
+          (
+            existing().streamerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasAny([
+              'title',
+              'description',
+              'isLive',
+              'isPrivate',
+              'allowedUsers',
+              'viewersCount',
+              'updatedAt',
+              'endedAt'
+            ])
+          ) ||
+          (
+            existing().hostId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasAny([
+              'viewersCount',
+              'isLive',
+              'endedAt'
+            ])
+          ) ||
+          isAdmin()
+        );
+
+      // delete
+      allow delete: if isSignedIn() &&
+        !isBanned() &&
+        (
+          existing().streamerId == request.auth.uid ||
+          isAdmin()
+        );
+
+      // ========================
+      // 💬 CHAT
+      // ========================
+
+      match /chat/{messageId} {
+        allow read: if isSignedIn() && !isBanned();
+
+        allow create: if isSignedIn() &&
+          !isBanned() &&
+          incoming().userId == request.auth.uid;
+
+        allow delete: if isAdmin() && !isBanned();
+      }
+
+      // ========================
+      // 🔁 SIGNALS (WebRTC)
+      // ========================
+
+      match /signals/{signalId} {
+        allow read, write: if isSignedIn() &&
+          !isBanned() &&
+          (
+            request.auth.uid == signalId.split('_')[0] ||
+            request.auth.uid == signalId.split('_')[1] ||
+            isAdmin()
+          );
+
+        match /{allSubcollections=**} {
+          allow read, write: if isSignedIn() && !isBanned();
+        }
+      }
+
+      // ========================
+      // 👥 MEMBERS
+      // ========================
+
+      match /members/{memberId} {
+        allow read: if isSignedIn() && !isBanned();
+
+        allow write: if !isBanned() &&
+          (
+            isOwner(memberId) ||
+            isAdmin()
+          );
+      }
+    }
+  }
+}

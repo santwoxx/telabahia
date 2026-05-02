@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme {
+  --color-bahia-blue: #004595;
+  --color-bahia-orange: #FF6B00;
+  --color-bahia-white: #FFFFFF;
+  --color-dark-bg: #050505;
+  --color-secondary-bg: #0a0a0a;
+}
+
+body {
+  background-color: var(--color-dark-bg);
+  color: white;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Utilities for Professional Look */
+.glass {
+  @apply bg-white/[0.03] backdrop-blur-xl border border-white/10;
+}
+
+.text-gradient {
+  @apply bg-clip-text text-transparent bg-gradient-to-br from-white to-gray-500;
+}
+
+.shadow-orange {
+  @apply shadow-[0_0_30px_rgba(255,107,0,0.2)];
+}
+
+::selection {
+  background: var(--color-bahia-orange);
+  color: white;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-bahia-blue);
+}

@@ -1,0 +1,10 @@
+{
+  "name": "TelaBahia | Futebol ao Vivo (Flamengo e Bahia)",
+  "description": "A maior plataforma de streaming de Itabuna. Assista Flamengo, Bahia e Vitória ao vivo, além de filmes e séries locais em tempo real.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "display-capture"
+  ],
+  "majorCapabilities": []
+}
